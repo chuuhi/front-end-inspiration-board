@@ -1,12 +1,27 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import './App.css'
 import axios from 'axios'
+import api from './api';
 
 const GET_PRESIGNED_URL = 'REPLACE WITH LAMBDA FUNCTION URL'
 
 function App() {
+  const [boards, setBoards] = useState([])
+  const [selectedBoard, setSelectedBoard] = useState(null);
+  const [cards, setCards] = useState([]);
+
   const [fileToUpload, setFileToUpload] = useState(null);
   const [status, setStatus] = useState('idle'); // 'idle' | 'uploading' | 'success' | 'error'
+
+  useEffect(() => {
+    api.get('/boards')
+    .then(response => {
+      setBoards(response.data);
+    })
+    .catch(error => {
+      console.log(error);
+    });
+  }, []);
 
   const handleChange = (event) => {
     setFileToUpload(event.target.files[0]);
@@ -47,6 +62,18 @@ function App() {
 
   return (
     <>
+      <h1>Inspiration Board</h1>
+
+      <div className='board-list'>
+        {boards.map((board) => (
+          <button
+          key={board.board_id}
+          onClick={() => setSelectedBoard(board)}
+          >
+            {board.title}
+          </button>
+        ))}
+      </div>
       <h1>Image Uploader</h1>
       <form
         id='upload-form'
