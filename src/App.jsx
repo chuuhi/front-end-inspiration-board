@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import './App.css';
+import axios from 'axios';
 import api from './api';
 import BoardList from './components/BoardList';
 import NewBoardForm from './components/NewBoardForm';
@@ -7,6 +8,7 @@ import CardList from './components/CardList';
 
 const GET_PRESIGNED_URL = 'REPLACE WITH LAMBDA FUNCTION URL';
 
+// Connects the board components and manages shared state.
 const App = () => {
   const [boards, setBoards] = useState([]);
   const [selectedBoard, setSelectedBoard] = useState(null);
@@ -14,6 +16,7 @@ const App = () => {
 
   const [cards, setCards] = useState([]);
 
+  // Image uploader state
   const [fileToUpload, setFileToUpload] = useState(null);
   const [status, setStatus] = useState('idle');
 
@@ -58,7 +61,7 @@ const App = () => {
   const createNewBoard = (newBoard) => {
     api.post('/boards', newBoard)
       .then(() => {
-        return api.get('/board');
+        return api.get('/boards');
       })
       .then(response => {
         setBoards(response.data);
@@ -122,11 +125,11 @@ const App = () => {
 
     setStatus('uploading');
 
-    api.get(`${GET_PRESIGNED_URL}?key=${fileToUpload.name}`)
+    axios.get(`${GET_PRESIGNED_URL}?key=${fileToUpload.name}`)
       .then(response => {
         const UPLOAD_URL = response.data.presigned_url;
 
-        return api.put(UPLOAD_URL, fileToUpload, {
+        return axios.put(UPLOAD_URL, fileToUpload, {
           headers: { 'Content-Type': 'image/jpeg' }
         });
       })
@@ -183,11 +186,17 @@ const App = () => {
         </div>
 
         {status === 'uploading' && (
-          <p className="status-message uploading">Uploading...</p>
+          <p className="status-message uploading">
+            Uploading...
+          </p>
         )}
+
         {status === 'success' && (
-          <p className="status-message success">Upload successful!</p>
+          <p className="status-message success">
+            Upload successful!
+          </p>
         )}
+
         {status === 'error' && (
           <p className="status-message error">
             Upload failed. Please try again.
