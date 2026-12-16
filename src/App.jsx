@@ -5,6 +5,7 @@ import api from './api';
 import BoardList from './components/BoardList';
 import NewBoardForm from './components/NewBoardForm';
 import CardList from './components/CardList';
+import NewCardForm from './components/NewCardForm';
 
 const GET_PRESIGNED_URL = 'REPLACE WITH LAMBDA FUNCTION URL';
 
@@ -99,6 +100,17 @@ const App = () => {
       });
   };
 
+  // Creates a new card for the selected board.
+  const createNewCard = (newCard) => {
+    api.post(`/boards/${selectedBoard.board_id}/cards`, newCard)
+      .then(response => {
+        setCards(currentCards => [...currentCards, response.data]);
+      })
+      .catch(error => {
+        console.log(error);
+      });
+  };
+
   // Handles selecting an image file.
   const handleChange = (event) => {
     setFileToUpload(event.target.files[0]);
@@ -160,6 +172,8 @@ const App = () => {
       {selectedBoard && (
         <>
           <h2>{selectedBoard.title}</h2>
+
+          <NewCardForm onCreateCard={createNewCard} />
 
           <CardList
             cards={cards}
