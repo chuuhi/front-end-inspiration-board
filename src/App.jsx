@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react';
 import './App.css';
-import axios from 'axios';
 import api from './api';
 import BoardList from './components/BoardList';
 import NewBoardForm from './components/NewBoardForm';
@@ -8,7 +7,6 @@ import CardList from './components/CardList';
 
 const GET_PRESIGNED_URL = 'REPLACE WITH LAMBDA FUNCTION URL';
 
-// Connects the board components and manages shared state.
 const App = () => {
   const [boards, setBoards] = useState([]);
   const [selectedBoard, setSelectedBoard] = useState(null);
@@ -16,7 +14,6 @@ const App = () => {
 
   const [cards, setCards] = useState([]);
 
-  // Image uploader state
   const [fileToUpload, setFileToUpload] = useState(null);
   const [status, setStatus] = useState('idle');
 
@@ -47,7 +44,7 @@ const App = () => {
       });
   }, [selectedBoard]);
 
-  // Updates the selected board.
+  // Updates the selected board when the user clicks on it.
   const onBoardSelect = (board) => {
     setSelectedBoard(board);
   };
@@ -61,7 +58,7 @@ const App = () => {
   const createNewBoard = (newBoard) => {
     api.post('/boards', newBoard)
       .then(() => {
-        return api.get('/boards');
+        return api.get('/board');
       })
       .then(response => {
         setBoards(response.data);
@@ -98,8 +95,8 @@ const App = () => {
         console.log(error);
       });
   };
-  
-  // Handles image selection.
+
+  // Handles selecting an image file.
   const handleChange = (event) => {
     setFileToUpload(event.target.files[0]);
   };
@@ -117,7 +114,7 @@ const App = () => {
     );
   };
 
-  // Uploads the selected image.
+  // Uploads an image using a presigned URL.
   const handleSubmit = (event) => {
     event.preventDefault();
 
@@ -125,19 +122,15 @@ const App = () => {
 
     setStatus('uploading');
 
-    axios.get(`${GET_PRESIGNED_URL}?key=${fileToUpload.name}`)
+    api.get(`${GET_PRESIGNED_URL}?key=${fileToUpload.name}`)
       .then(response => {
         const UPLOAD_URL = response.data.presigned_url;
 
-        axios.put(UPLOAD_URL, fileToUpload, {
+        return api.put(UPLOAD_URL, fileToUpload, {
           headers: { 'Content-Type': 'image/jpeg' }
-        })
-          .then(() => setStatus('success'))
-          .catch(error => {
-            console.log(error);
-            setStatus('error');
-          });
+        });
       })
+      .then(() => setStatus('success'))
       .catch(error => {
         console.log(error);
         setStatus('error');
@@ -145,7 +138,7 @@ const App = () => {
   };
 
   return (
-    <div>
+    <>
       <h1>Inspiration Board</h1>
 
       <BoardList
@@ -162,49 +155,46 @@ const App = () => {
       )}
 
       {selectedBoard && (
-        <h2>{selectedBoard.title}</h2>
+        <>
+          <h2>{selectedBoard.title}</h2>
+
+          <CardList
+            cards={cards}
+            onLike={handleLike}
+            onDelete={handleDelete}
+          />
+        </>
       )}
 
-      <h1>Image Uploader</h1>
+      <h2>Image Uploader</h2>
 
-      <form
-        id="upload-form"
-        onSubmit={handleSubmit}
-      >
+      <form id="upload-form" onSubmit={handleSubmit}>
         <div id="buttons-container">
           <div>
-            <label htmlFor="input-fileInput">
-              Upload File:
-            </label>
+            <label htmlFor="input-fileInput">Upload File: </label>
             {makeControlledInput('fileInput')}
           </div>
 
           <div>
-            <button className="form-button">
+            <button className="form-button" type="submit">
               Upload File
             </button>
           </div>
         </div>
 
         {status === 'uploading' && (
-          <p className="status-message uploading">
-            Uploading...
-          </p>
+          <p className="status-message uploading">Uploading...</p>
         )}
-
         {status === 'success' && (
-          <p className="status-message success">
-            Upload successful!
-          </p>
+          <p className="status-message success">Upload successful!</p>
         )}
-
         {status === 'error' && (
           <p className="status-message error">
             Upload failed. Please try again.
           </p>
         )}
       </form>
-    </div>
+    </>
   );
 };
 
