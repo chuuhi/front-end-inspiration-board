@@ -85,6 +85,19 @@ const App = () => {
         console.log(error);
       });
   };
+
+  // Deletes a card.
+  const handleDelete = (cardId) => {
+    api.delete(`/cards/${cardId}`)
+      .then(() => {
+        setCards(currentCards =>
+          currentCards.filter(card => card.card_id !== cardId)
+        );
+      })
+      .catch(error => {
+        console.log(error);
+      });
+  };
   
   // Handles image selection.
   const handleChange = (event) => {
