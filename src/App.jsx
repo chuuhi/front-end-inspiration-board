@@ -22,7 +22,7 @@ const App = () => {
 
   // Gets all boards when the page loads.
   useEffect(() => {
-    api.get('/board')
+    api.get('/boards')
       .then(response => {
         setBoards(response.data);
       })
@@ -38,7 +38,7 @@ const App = () => {
       return;
     }
 
-    api.get(`/board/${selectedBoard.board_id}/cards`)
+    api.get(`/boards/${selectedBoard.board_id}/cards`)
       .then(response => {
         setCards(response.data);
       })
@@ -59,7 +59,7 @@ const App = () => {
 
   // Creates a new board and refreshes the board list.
   const createNewBoard = (newBoard) => {
-    api.post('/board', newBoard)
+    api.post('/boards', newBoard)
       .then(() => {
         return api.get('/boards');
       })
@@ -71,6 +71,21 @@ const App = () => {
       });
   };
 
+  // Adds one like to a card.
+  const handleLike = (cardId) => {
+    api.put(`/cards/${cardId}/like`)
+      .then(response => {
+        setCards(currentCards =>
+          currentCards.map(card =>
+            card.card_id === cardId ? response.data : card
+          )
+        );
+      })
+      .catch(error => {
+        console.log(error);
+      });
+  };
+  
   // Handles image selection.
   const handleChange = (event) => {
     setFileToUpload(event.target.files[0]);
