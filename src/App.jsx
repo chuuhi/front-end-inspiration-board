@@ -4,6 +4,7 @@ import axios from 'axios';
 import api from './api';
 import BoardList from './components/BoardList';
 import NewBoardForm from './components/NewBoardForm';
+import CardList from './components/CardList';
 
 const GET_PRESIGNED_URL = 'REPLACE WITH LAMBDA FUNCTION URL';
 
@@ -12,6 +13,8 @@ const App = () => {
   const [boards, setBoards] = useState([]);
   const [selectedBoard, setSelectedBoard] = useState(null);
   const [isBoardFormVisible, setIsBoardFormVisible] = useState(false);
+
+  const [cards, setCards] = useState([]);
 
   // Image uploader state
   const [fileToUpload, setFileToUpload] = useState(null);
@@ -27,6 +30,22 @@ const App = () => {
         console.log(error);
       });
   }, []);
+
+  // Gets cards whenever the selected board changes.
+  useEffect(() => {
+    if (!selectedBoard) {
+      setCards([]);
+      return;
+    }
+
+    api.get(`/board/${selectedBoard.board_id}/cards`)
+      .then(response => {
+        setCards(response.data);
+      })
+      .catch(error => {
+        console.log(error);
+      });
+  }, [selectedBoard]);
 
   // Updates the selected board.
   const onBoardSelect = (board) => {
