@@ -1,62 +1,97 @@
-import { useState, useEffect } from 'react'
-import './App.css'
-import axios from 'axios'
+import { useState, useEffect } from 'react';
+import './App.css';
 import api from './api';
-
-const GET_PRESIGNED_URL = 'REPLACE WITH LAMBDA FUNCTION URL'
+import BoardList from './components/BoardList';
+import NewBoardForm from './components/NewBoardForm';
+import CardList from './components/CardList';
+import NewCardForm from './components/NewCardForm';
+import ImageUploader from './components/ImageUploader';
 
 function App() {
-  const [boards, setBoards] = useState([])
+  const [boards, setBoards] = useState([]);
   const [selectedBoard, setSelectedBoard] = useState(null);
+  const [isBoardFormVisible, setIsBoardFormVisible] = useState(false);
   const [cards, setCards] = useState([]);
 
-  const [fileToUpload, setFileToUpload] = useState(null);
-  const [status, setStatus] = useState('idle'); // 'idle' | 'uploading' | 'success' | 'error'
-
+  // Gets all boards when the page loads.
   useEffect(() => {
     api.get('/boards')
-    .then(response => {
-      setBoards(response.data);
-    })
-    .catch(error => {
-      console.log(error);
-    });
-  }, []);
-
-  const handleChange = (event) => {
-    setFileToUpload(event.target.files[0]);
-  };
-
-  const makeControlledInput = (inputName) => {
-    return <input
-      onChange={handleChange}
-      type='file'
-      accept='image/jpeg'
-      id={`input-${inputName}`}
-      name={inputName}
-    />;
-  };
-
-  const handleSubmit = (event) => {
-    event.preventDefault();
-    if (!fileToUpload) return;
-
-    setStatus('uploading');
-    axios.get(`${GET_PRESIGNED_URL}?key=${fileToUpload.name}`)
       .then(response => {
-        const UPLOAD_URL = response.data.presigned_url;
-        axios.put(UPLOAD_URL, fileToUpload, {
-          headers: { 'Content-Type': 'image/jpeg' }
-        })
-          .then(() => setStatus('success'))
-          .catch(error => {
-            console.log(error);
-            setStatus('error');
-          });
+        setBoards(response.data);
       })
       .catch(error => {
         console.log(error);
-        setStatus('error');
+      });
+  }, []);
+
+  // Gets cards whenever the selected board changes.
+  useEffect(() => {
+    if (!selectedBoard) {
+      setCards([]);
+      return;
+    }
+
+    api.get(`/boards/${selectedBoard.board_id}/cards`)
+      .then(response => {
+        setCards(response.data);
+      })
+      .catch(error => {
+        console.log(error);
+      });
+  }, [selectedBoard]);
+
+  const onBoardSelect = (board) => {
+    setSelectedBoard(board);
+  };
+
+  const toggleBoardForm = () => {
+    setIsBoardFormVisible(!isBoardFormVisible);
+  };
+
+  const createNewBoard = (newBoard) => {
+    api.post('/boards', newBoard)
+      .then(() => api.get('/boards'))
+      .then(response => {
+        setBoards(response.data);
+      })
+      .catch(error => {
+        console.log(error);
+      });
+  };
+
+  const handleLike = (cardId) => {
+    api.put(`/cards/${cardId}/like`)
+      .then(response => {
+        setCards(currentCards =>
+          currentCards.map(card =>
+            card.card_id === cardId ? response.data : card
+          )
+        );
+      })
+      .catch(error => {
+        console.log(error);
+      });
+  };
+
+  const handleDelete = (cardId) => {
+    api.delete(`/cards/${cardId}`)
+      .then(() => {
+        setCards(currentCards =>
+          currentCards.filter(card => card.card_id !== cardId)
+        );
+      })
+      .catch(error => {
+        console.log(error);
+      });
+  };
+
+  const createNewCard = (newCard) => {
+    api.post(`/boards/${selectedBoard.board_id}/cards`, newCard)
+      .then(response => {
+        setCards(currentCards => [...currentCards, response.data]);
+      })
+      .catch(error => {
+        console.log(error);
       });
   };
 
@@ -64,36 +99,36 @@ function App() {
     <>
       <h1>Inspiration Board</h1>
 
-      <div className='board-list'>
-        {boards.map((board) => (
-          <button
-          key={board.board_id}
-          onClick={() => setSelectedBoard(board)}
-          >
-            {board.title}
-          </button>
-        ))}
-      </div>
-      <h1>Image Uploader</h1>
-      <form
-        id='upload-form'
-        onSubmit={handleSubmit}
-      >
-        <div id='buttons-container'>
-          <div>
-            <label htmlFor='input-fileInput'>Upload File: </label>
-            { makeControlledInput('fileInput') }
-          </div>
-          <div>
-            <button className='form-button'>Upload File</button>
-          </div>
-        </div>
-        { status === 'uploading' && <p className='status-message uploading'>Uploading...</p> }
-        { status === 'success' && <p className='status-message success'>Upload successful!</p> }
-        { status === 'error' && <p className='status-message error'>Upload failed. Please try again.</p> }
-      </form>
+      <BoardList
+        boardsData={boards}
+        onBoardSelect={onBoardSelect}
+      />
+
+      <button onClick={toggleBoardForm}>
+        {isBoardFormVisible ? 'Hide Form' : 'New Board'}
+      </button>
+
+      {isBoardFormVisible && (
+        <NewBoardForm createNewBoard={createNewBoard} />
+      )}
+
+      {selectedBoard && (
+        <>
+          <h2>{selectedBoard.title}</h2>
+
+          <NewCardForm onCreateCard={createNewCard} />
+
+          <CardList
+            cards={cards}
+            onLike={handleLike}
+            onDelete={handleDelete}
+          />
+        </>
+      )}
+
+      <ImageUploader />
     </>
-  )
+  );
 }
 
-export default App
+export default App;
