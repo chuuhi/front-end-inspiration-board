@@ -2,6 +2,7 @@ import { useState } from 'react';
 
 const NewCardForm = ({ onCreateCard }) => {
   const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
 
   const handleSubmit = (event) => {
     event.preventDefault();

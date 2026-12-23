@@ -6,7 +6,7 @@ const BoardList = ({ boardsData, onBoardSelect }) => {
         <div>
             {boardsData.map((board) => (
                 <Board
-                    key={board.id}
+                    key={board.board_id}
                     board={board}
                     onBoardSelect={onBoardSelect}
                 />
