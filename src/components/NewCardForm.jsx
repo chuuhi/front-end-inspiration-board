@@ -2,25 +2,11 @@ import { useState } from 'react';
 
 const NewCardForm = ({ onCreateCard }) => {
   const [message, setMessage] = useState('');
-  const [error, setError] = useState('');
 
   const handleSubmit = (event) => {
     event.preventDefault();
 
-    const trimmedMessage = message.trim();
-
-    if (!trimmedMessage) {
-      setError('Please enter a message.');
-      return;
-    }
-
-    if (trimmedMessage.length > 40) {
-      setError('Message must be 40 characters or fewer.');
-      return;
-    }
-
-    setError('');
-    onCreateCard({ message: trimmedMessage });
+    onCreateCard({ message });
     setMessage('');
   };
 
@@ -30,10 +16,9 @@ const NewCardForm = ({ onCreateCard }) => {
         type="text"
         placeholder="Your message goes here :)"
         value={message}
-        onChange={(event) => {
-          setMessage(event.target.value);
-          setError('');
-        }}
+        onChange={(event) => setMessage(event.target.value)}
+        maxLength={40}
+        required
       />
 
       <button type="submit">
