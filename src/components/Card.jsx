@@ -1,6 +1,13 @@
 const Card = ({ card, onLike, onDelete }) => {
     return (
-        <div className="card">
+        <div
+            className="card"
+            style={
+                card.image_url
+                    ? { backgroundImage: `url(${card.image_url})` }
+                    : {}
+            }
+        >
             <p>{card.message}</p>
 
             <div className="card-actions">

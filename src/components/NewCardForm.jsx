@@ -24,6 +24,8 @@ const NewCardForm = ({ onCreateCard }) => {
       <button type="submit">
         Create a New Card
       </button>
+
+      {error && <p className="error-message">{error}</p>}
     </form>
   );
 };
